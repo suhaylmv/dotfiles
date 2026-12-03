@@ -253,6 +253,28 @@ hl.window_rule({
     float = true,
     center = true,
 })
+hl.window_rule({
+    name = "zed-settings-float",
+    -- the settings window shares the editor's class; its title is "Zed — Settings"
+    match = {
+        class = "^(dev\\.zed\\.Zed)$",
+        initial_title = "^Zed .+ Settings$",
+    },
+    float = true,
+    center = true,
+    size = { 1100, 750 },
+})
+hl.window_rule({
+    name = "little-zen-float",
+    -- Zen's small window for links opened from other apps (e.g. rclone's Google login);
+    -- same class as the main window, but it starts with the title "Little Zen"
+    match = {
+        class = "^(zen-beta)$",
+        initial_title = "^Little Zen$",
+    },
+    float = true,
+    center = true,
+})
 
 --------------------
 ---- LID SWITCH ----

@@ -92,6 +92,7 @@ alias nrs='sudo nixos-rebuild switch --flake "$DOTFILES/nixos#excalibur"'
 alias nrt='sudo nixos-rebuild test --flake "$DOTFILES/nixos#excalibur"'
 alias nfu='nix flake update --flake "$DOTFILES/nixos"'
 alias ngc='sudo nix-collect-garbage --delete-older-than 14d'
+alias ngca='sudo nix-collect-garbage -d'
 
 # Reload the smv keyboard layout without logging out
 smv-reload() {

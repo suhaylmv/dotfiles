@@ -64,6 +64,32 @@
   };
 
   nixpkgs.config.allowUnfree = true;
+
+  # Package fixes. An overlay swaps a package for a modified copy everywhere.
+  nixpkgs.overlays = [
+    (final: prev: {
+      # nixpkgs (Dec 1) renames "Name=tana" in tana.desktop, but upstream's
+      # file already says "Name=Tana Outliner", so the rename fails the build.
+      # Drop this once nixpkgs fixes it (try removing it after a flake update).
+      tana = prev.tana.overrideAttrs { postFixup = ""; };
+
+      # File Roller tries its backends in a fixed order, and libarchive comes
+      # first, so it handled zip/7z even with 7-Zip installed. Move libarchive
+      # to the end: 7-Zip (_7zz) now gets every format it can read and write,
+      # libarchive stays the fallback for the rest. (No setting for this exists.)
+      file-roller = prev.file-roller.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/fr-init.c \
+            --replace-fail 'register_archive (fr_archive_libarchive_get_type ());' "" \
+            --replace-fail 'register_archive (fr_command_zoo_get_type ());' \
+              'register_archive (fr_command_zoo_get_type ());
+          #if ENABLE_LIBARCHIVE
+          register_archive (fr_archive_libarchive_get_type ());
+          #endif'
+        '';
+      });
+    })
+  ];
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   fonts.packages = with pkgs; [
@@ -119,6 +145,7 @@
     unrar
     ncdu
     exfatprogs
+    rclone                   # Google Drive uploads (config + token outside this repo)
     chafa                    # image previews in the terminal (wallpaper picker)
 
     # daemons & dependencies
@@ -152,6 +179,7 @@
     kitty
     gnome-calculator
     mpv
+    vlc
     xdg-utils
     papirus-icon-theme
     kdePackages.ocean-sound-theme   # Quickshell's sounds (Sounds.qml)
@@ -161,7 +189,7 @@
     foliate
     gnome-disk-utility
     snapshot
-    _7zz
+    _7zz                     # also File Roller's backend (see the overlay above)
     peazip
     eyedropper
     vesktop
@@ -194,6 +222,7 @@
         source ${scid}/share/tcl/start.tcl
       ''} "$@"
     '')
+    google-chrome
 
     # dev tools
     zed-editor
@@ -214,10 +243,17 @@
     tree-sitter
     shfmt
     claude-code
+    codex
+    antigravity-cli
+    antigravity-acp
+    opencode
     typst
     tinymist
     typstyle
     libxkbcommon
+    devenv
+    herdr
+    just
 
     # go & backend
     go
