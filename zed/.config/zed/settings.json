@@ -1,4 +1,30 @@
 {
+  "agent_servers": {
+    "antigravity-acp": {
+      "default_config_options": {
+        "thinking_level": "low",
+        "model": "claude-sonnet-5-5"
+      },
+      "type": "registry",
+      // its bundled Python looks for HTTPS certificates where NixOS has none
+      "env": {
+        "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt"
+      }
+    },
+    "codex-acp": {
+      "type": "registry",
+      // use the codex from NixOS instead of the npm download
+      "env": {
+        "CODEX_PATH": "/run/current-system/sw/bin/codex"
+      }
+    },
+    "claude-acp": {
+      "default_config_options": {
+        "model": "haiku"
+      },
+      "type": "registry"
+    }
+  },
   "base_keymap": "JetBrains",
   "vim_mode": true,
   "cli_default_open_behavior": "existing_window",

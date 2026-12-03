@@ -4,5 +4,4 @@
 set -euo pipefail
 name="$1" title="$2"
 shift 2
-exec ghostty --class="com.suhaylmv.$name" --title="$title" \
-  --keybind=global:super+escape=unbind -e "$@"
+exec ghostty --class="com.suhaylmv.$name" --title="$title" -e "$@"

@@ -56,10 +56,8 @@ Singleton {
     function launchApp(entry) {
         bump(entry.id)
         if (entry.runInTerminal) {
-            // the same Ghostty flags as float-tui: a second Ghostty process
-            // can't take Super+Escape and would pop up a warning about it
             Quickshell.execDetached({
-                command: ["ghostty", "--keybind=global:super+escape=unbind", "-e"].concat(entry.command),
+                command: ["ghostty", "-e"].concat(entry.command),
                 workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
             })
         } else {

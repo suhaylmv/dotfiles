@@ -304,7 +304,7 @@ local mainMod = "SUPER"
 -- show as one row (SUPER + h j k l). Binds without one aren't listed.
 
 -- APPS
-hl.bind("CTRL + SPACE", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher toggle"), { description = "Apps: Launcher" })   -- Quickshell launcher
+hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher toggle"), { description = "Apps: Launcher" })   -- Quickshell launcher
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(terminal), { description = "Apps: Terminal" })   -- SUPER+T is the terminal scratchpad
 -- Dark / light theme has no bind: ">theme" in the launcher (or theme-switch)
 hl.bind(mainMod .. " + asciitilde", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher wallpaper"), { description = "Apps: Wallpaper" })   -- wallpaper carousel (the launcher's >wall)
