@@ -3,10 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// CPU, memory and network for the bar. CPU every 3s, memory and Wi-Fi
+// CPU, memory, storage and network for the bar. CPU every 3s, memory and Wi-Fi
 // signal every 5s, read straight from /proc (FileView: no process per read).
-// The rest of the network info comes from nmcli, run only when NetworkManager
-// reports a change (`nmcli monitor`), plus once a minute as a fallback.
+// Root partition storage comes from `df` once a minute. The rest of the network
+// info comes from nmcli, run only when NetworkManager reports a change
+// (`nmcli monitor`), plus once a minute as a fallback.
 Singleton {
     id: root
 
@@ -24,6 +25,25 @@ Singleton {
             const total = kb("MemTotal")
             root.memTotal = total / 1048576
             root.memUsed = (total - kb("MemAvailable")) / 1048576
+        }
+    }
+
+    // ---- storage (root partition via `df`) ----
+    property real diskTotal: 0        // GiB
+    property real diskFree: 0
+
+    Process {
+        id: disk
+        command: ["df", "-k", "--output=size,avail", "/"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const line = text.trim().split("\n")[1]
+                if (!line) return
+                const f = line.trim().split(/\s+/)
+                root.diskTotal = (parseInt(f[0]) || 0) / 1048576
+                root.diskFree = (parseInt(f[1]) || 0) / 1048576
+            }
         }
     }
 
@@ -125,8 +145,8 @@ Singleton {
         onTriggered: { meminfo.reload(); wireless.reload() }
     }
     Timer {
-        // fallback, in case a change slipped past the monitor
+        // storage refresh + network fallback, in case a change slipped past the monitor
         interval: 60000; running: true; repeat: true
-        onTriggered: net.running = true
+        onTriggered: { net.running = true; disk.running = true }
     }
 }

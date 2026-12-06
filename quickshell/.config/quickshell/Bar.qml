@@ -115,7 +115,9 @@ Variants {
                     size: 20
                     color: SysInfo.memPercent >= 90 ? Theme.red : Theme.fg
                     tip: "Memory " + SysInfo.memUsed.toFixed(1) + " / " + SysInfo.memTotal.toFixed(1)
-                         + " GiB (" + SysInfo.memPercent + "%)"
+                         + " GiB (" + SysInfo.memPercent + "%)\n"
+                         + "Storage " + SysInfo.diskFree.toFixed(1) + " / " + SysInfo.diskTotal.toFixed(1)
+                         + " GiB free"
                 }
                 BarIcon {
                     icon: Icons.cpu
