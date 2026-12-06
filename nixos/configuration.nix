@@ -193,6 +193,7 @@
     peazip
     eyedropper
     vesktop
+    papers
 
     # theming
     catppuccin-cursors.mochaDark

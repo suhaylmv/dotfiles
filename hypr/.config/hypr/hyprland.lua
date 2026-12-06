@@ -335,6 +335,7 @@ hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"), { descripti
 -- SPECIAL WORKSPACES
 local special_apps = {
     ["special:term"]  = "ghostty",
+    ["special:herdr"] = "ghostty -e herdr",
     ["special:music"] = "g4music",
     ["special:files"] = "nautilus",
 }
@@ -346,14 +347,14 @@ hl.on("workspace.created", function(ws)
     end
 end)
 
--- term/music/files start their app when first opened; common and second start empty
+-- term/herdr/music/files start their app when first opened; common starts empty
 hl.bind(mainMod .. " + TAB", hl.dsp.workspace.toggle_special("music"),  { description = "Scratchpads: Music" })
-hl.bind(mainMod .. " + A",   hl.dsp.workspace.toggle_special("second"), { description = "Scratchpads: Second" })
-hl.bind(mainMod .. " + R",   hl.dsp.workspace.toggle_special("common"), { description = "Scratchpads: Common" })
+hl.bind(mainMod .. " + A",   hl.dsp.workspace.toggle_special("common"), { description = "Scratchpads: Common" })
+hl.bind(mainMod .. " + R",   hl.dsp.workspace.toggle_special("herdr"),  { description = "Scratchpads: Herdr" })
 hl.bind(mainMod .. " + S",   hl.dsp.workspace.toggle_special("files"),  { description = "Scratchpads: Files" })
 hl.bind(mainMod .. " + T",   hl.dsp.workspace.toggle_special("term"),   { description = "Scratchpads: Terminal" })
-hl.bind(mainMod .. " + SHIFT + A", hl.dsp.window.move({ workspace = "special:second" }), { description = "Scratchpads: Move window to Second" })
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.window.move({ workspace = "special:common" }), { description = "Scratchpads: Move window to Common" })
+hl.bind(mainMod .. " + SHIFT + A", hl.dsp.window.move({ workspace = "special:common" }), { description = "Scratchpads: Move window to Common" })
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.window.move({ workspace = "special:herdr" }),  { description = "Scratchpads: Move window to Herdr" })
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:files" }),  { description = "Scratchpads: Move window to Files" })
 hl.bind(mainMod .. " + CTRL + T",  hl.dsp.window.move({ workspace = "special:term" }),   { description = "Scratchpads: Move window to Terminal" })
 

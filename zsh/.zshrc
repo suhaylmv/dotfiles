@@ -103,4 +103,23 @@ smv-reload() {
   echo "smv reloaded"
 }
 
+# notify when long rclone runs finish
+rclone() {
+  local start=$SECONDS
+  command rclone "$@"
+  local code=$?
+  local elapsed=$((SECONDS - start))
+  if (( elapsed >= 10 )); then
+    local sub="${${@:#-*}[1]:-rclone}"
+    local time_str="${elapsed}s"
+    (( elapsed >= 60 )) && time_str="$((elapsed / 60))m $((elapsed % 60))s"
+    if (( code == 0 )); then
+      notify-send "rclone" "$sub finished ($time_str)"
+    else
+      notify-send -u critical "rclone failed ($code)" "$sub ($time_str)"
+    fi
+  fi
+  return $code
+}
+
 [[ ! -f ~/.secrets.zsh ]] || source ~/.secrets.zsh
