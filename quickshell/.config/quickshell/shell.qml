@@ -7,6 +7,7 @@
 //   qs ipc call wallpaper reload
 //   qs ipc call clipboard toggle | close
 //   qs ipc call keybinds toggle | close
+//   qs ipc call media playPause | next | previous | cycle | prevPlayer
 import Quickshell
 
 ShellRoot {

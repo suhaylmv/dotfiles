@@ -163,8 +163,9 @@ hl.device({
 })
 
 hl.device({
-    name = "logitech-g203-lightsync-gaming-mouse-keyboard",
+    name = "logitech-g203-lightsync-gaming-mouse",
     accel_profile = "flat",
+    sensitivity = 0.4,
 })
 
 -------------------
@@ -405,9 +406,16 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, descr
 ---- MULTIMEDIA ----
 --------------------
 
-hl.bind(mainMod .. " + comma",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true, description = "Media: Previous track" })
-hl.bind(mainMod .. " + period",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play / pause" })
-hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd("playerctl next"),       { locked = true, description = "Media: Next track" })
+-- Route media keys through Quickshell's Media singleton so they always target
+-- the selected player in the bar/panel (fall back to playerctl if qs isn't up).
+local function media(ipc, fallback)
+    return "timeout 1 qs ipc call media " .. ipc .. " || " .. fallback
+end
+
+hl.bind(mainMod .. " + comma",          hl.dsp.exec_cmd(media("previous",  "playerctl previous")),   { locked = true, description = "Media: Previous track" })
+hl.bind(mainMod .. " + period",         hl.dsp.exec_cmd(media("playPause", "playerctl play-pause")), { locked = true, description = "Media: Play / pause" })
+hl.bind(mainMod .. " + slash",          hl.dsp.exec_cmd(media("next",      "playerctl next")),       { locked = true, description = "Media: Next track" })
+hl.bind(mainMod .. " + SHIFT + period", hl.dsp.exec_cmd(media("cycle",     "playerctld shift")),     { locked = true, description = "Media: Switch player" })
 
 hl.bind(mainMod .. " + grave", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { repeating = true, description = "Media: Volume down" })
 hl.bind(mainMod .. " + braceright",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { repeating = true, description = "Media: Volume up" })
@@ -431,7 +439,7 @@ hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 " .. min_brightness .. "set 5%+" .. osd_brightness), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 " .. min_brightness .. "set 5%-" .. osd_brightness), { locked = true, repeating = true })
 
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd(media("next",      "playerctl next")),       { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd(media("playPause", "playerctl play-pause")), { locked = true })
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd(media("playPause", "playerctl play-pause")), { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd(media("previous",  "playerctl previous")),   { locked = true })
