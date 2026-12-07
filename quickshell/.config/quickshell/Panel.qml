@@ -84,13 +84,6 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 8
                         Toggle {
-                            Layout.fillWidth: true
-                            icon: Notifs.dnd ? Icons.bellOff : Icons.bell
-                            label: Notifs.dnd ? "Silent" : "Notify"
-                            active: Notifs.dnd
-                            onClicked: Notifs.dnd = !Notifs.dnd
-                        }
-                        Toggle {
                             // click: Bluetooth on/off; right-click: devices (bluetui)
                             Layout.fillWidth: true
                             readonly property bool on: win.adapter?.enabled ?? false
@@ -99,6 +92,13 @@ PanelWindow {
                             active: on
                             onClicked: if (win.adapter) win.adapter.enabled = !win.adapter.enabled
                             onRightClicked: win.launch("~/.local/bin/float-tui bluetui Bluetooth bluetui")
+                        }
+                        Toggle {
+                            Layout.fillWidth: true
+                            icon: Notifs.dnd ? Icons.bellOff : Icons.bell
+                            label: Notifs.dnd ? "Silent" : "Notify"
+                            active: Notifs.dnd
+                            onClicked: Notifs.dnd = !Notifs.dnd
                         }
                         Toggle {
                             // click: warm screen on/off; right-click: edit the schedule
@@ -110,10 +110,12 @@ PanelWindow {
                             onRightClicked: win.launch("zeditor ~/.config/quickshell/NightLight.qml")
                         }
                         Toggle {
+                            // click: keep screen awake (pauses hypridle dim/off/lock)
                             Layout.fillWidth: true
-                            icon: Icons.wallpaper
-                            label: "Wallpaper"
-                            onClicked: Launcher.show("wallpaper")   // the launcher's carousel; closes the panel
+                            icon: KeepAwake.active ? Icons.coffee : Icons.coffeeOff
+                            label: KeepAwake.active ? "Awake" : "Idle"
+                            active: KeepAwake.active
+                            onClicked: KeepAwake.toggle()
                         }
                         Toggle {
                             Layout.fillWidth: true

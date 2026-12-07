@@ -31,6 +31,12 @@ Singleton {
     readonly property string app:           String.fromCodePoint(0xF08C6) // nf-md-application
     readonly property string pin:           String.fromCodePoint(0xF0403) // nf-md-pin
     readonly property string image:         String.fromCodePoint(0xF02E9) // nf-md-image
+    readonly property string mixer:         String.fromCodePoint(0xF066A) // nf-md-tune_vertical
+    readonly property string monitor:       String.fromCodePoint(0xF0127) // nf-md-chart_areaspline
+    readonly property string docker:        String.fromCodePoint(0xF0868) // nf-md-docker
+    readonly property string disk:          String.fromCodePoint(0xF02CA) // nf-md-harddisk
+    readonly property string coffee:        String.fromCodePoint(0xF0176) // nf-md-coffee
+    readonly property string coffeeOff:     String.fromCodePoint(0xF06CA) // nf-md-coffee_outline
 
     // ---- bar (same glyphs Waybar used) ----
     readonly property string nix:           String.fromCodePoint(0xF1105) // nf-md-nix

@@ -1,7 +1,32 @@
 #!/usr/bin/env bash
 # Usage: float-tui NAME TITLE COMMAND [ARGS...]
-# Opens COMMAND in a Ghostty window with class com.suhaylmv.NAME (floated in hyprland.lua).
+# Opens COMMAND in a borderless floating Ghostty (class com.suhaylmv.NAME).
+# Toggles it closed if already open on the current workspace; focuses it if on another.
 set -euo pipefail
 name="$1" title="$2"
 shift 2
-exec ghostty --class="com.suhaylmv.$name" --title="$title" -e "$@"
+
+class="com.suhaylmv.$name"
+active_ws=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id // empty' || true)
+match=$(hyprctl clients -j 2>/dev/null | jq -r --arg c "$class" \
+    '[.[] | select(.class == $c) | "\(.address) \(.workspace.id)"][0] // empty' 2>/dev/null || true)
+
+if [[ -n "$match" ]]; then
+    read -r addr ws <<< "$match"
+    if [[ "$ws" == "$active_ws" ]]; then
+        hyprctl dispatch "hl.dsp.window.close({ window = \"address:$addr\" })" >/dev/null
+    else
+        hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+    fi
+    exit 0
+fi
+
+# gtk-single-instance=false so per-window decoration/padding flags aren't dropped
+exec ghostty \
+    --gtk-single-instance=false \
+    --class="$class" \
+    --title="$title" \
+    --window-decoration=none \
+    --window-padding-x=14 \
+    --window-padding-y=10 \
+    -e "$@"

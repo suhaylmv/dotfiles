@@ -22,6 +22,12 @@ Variants {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell-bar"
 
+        // Wayland idle inhibitor must attach to an always-mapped window
+        IdleInhibitor {
+            window: win
+            enabled: KeepAwake.active
+        }
+
         Rectangle {
             id: box
             anchors.fill: parent
@@ -40,6 +46,7 @@ Variants {
                     color: Theme.accent
                     padLeft: 8
                     padRight: 10
+                    onClicked: Launcher.open && Launcher.mode === "apps" ? Launcher.close() : Launcher.show("apps")
                 }
                 BarWorkspaces { screen: win.modelData; height: parent.height }
                 BarMedia {}
@@ -68,11 +75,12 @@ Variants {
                     id: dateMouse
                     anchors.fill: parent
                     hoverEnabled: true
+                    onClicked: Notifs.togglePanel()
                 }
                 // hover: this month and the next, side by side
                 BarTooltip {
                     target: date
-                    hovered: dateMouse.containsMouse
+                    hovered: dateMouse.containsMouse && !Notifs.panelOpen
                     radius: 24
                     body: Row {
                         CalendarCard {
@@ -107,8 +115,7 @@ Variants {
                     tip: wifi ? SysInfo.ssid + " · " + SysInfo.signal + "%\n" + SysInfo.ip
                         : SysInfo.netType === "ethernet" ? SysInfo.ifname + " · " + SysInfo.ip
                         : "Disconnected"
-                    onClicked: Quickshell.execDetached(["sh", "-c", "~/.local/bin/float-tui nmtui Network nmtui"])
-                    onRightClicked: Quickshell.execDetached(["sh", "-c", "~/.local/bin/float-tui wifi Wi-Fi nmtui connect"])
+                    onClicked: Quickshell.execDetached(["sh", "-c", "~/.local/bin/float-tui wifi Wi-Fi impala"])
                 }
                 BarIcon {
                     icon: Icons.memory
@@ -118,12 +125,15 @@ Variants {
                          + " GiB (" + SysInfo.memPercent + "%)\n"
                          + "Storage " + SysInfo.diskFree.toFixed(1) + " / " + SysInfo.diskTotal.toFixed(1)
                          + " GiB free"
+                    onClicked: Quickshell.execDetached(["sh", "-c", "~/.local/bin/float-tui btop Monitor btop"])
+                    onRightClicked: Quickshell.execDetached(["sh", "-c", "~/.local/bin/float-tui ncdu Disk ncdu ~"])
                 }
                 BarIcon {
                     icon: Icons.cpu
                     size: 20
                     color: SysInfo.cpu >= 90 ? Theme.red : Theme.fg
                     tip: "CPU " + SysInfo.cpu + "%"
+                    onClicked: Quickshell.execDetached(["sh", "-c", "~/.local/bin/float-tui btop Monitor btop"])
                 }
                 BarIcon {
                     icon: Battery.plugged ? Icons.charging
@@ -136,6 +146,8 @@ Variants {
                         : Battery.capacity <= Battery.low ? Theme.red
                         : Battery.capacity <= Battery.warning ? Theme.purple : Theme.fg
                     tip: Battery.capacity + "% · " + Battery.timeTo
+                        + (Battery.profileLabel ? "\nProfile " + Battery.profileLabel : "")
+                    onClicked: Battery.cycleProfile()
                 }
 
                 // clock

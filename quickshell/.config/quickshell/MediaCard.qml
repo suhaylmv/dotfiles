@@ -31,11 +31,8 @@ Rectangle {
     ColumnLayout {
         id: col
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 14
-        anchors.topMargin: 12
-        anchors.bottomMargin: 12
-        spacing: 8
+        anchors.margins: 12
+        spacing: 12
         visible: card.player !== null
 
         RowLayout {
@@ -123,52 +120,63 @@ Rectangle {
             }
         }
 
-        // player switcher pills (only when 2+ players are active)
-        RowLayout {
+        // player switcher segmented bar (only when 2+ players are active)
+        Rectangle {
             visible: card.multi
             Layout.fillWidth: true
-            spacing: 6
+            implicitHeight: 34
+            radius: 14
+            color: Theme.bg
 
-            Repeater {
-                model: Media.list
-                delegate: Rectangle {
-                    id: pill
-                    required property var modelData
-                    readonly property bool active: modelData === card.player
-                    Layout.fillWidth: true
-                    implicitHeight: 24
-                    radius: 12
-                    color: active ? Theme.overlay : (pillMouse.containsMouse ? Qt.alpha(Theme.overlay, 0.5) : "transparent")
-                    Behavior on color { ColorAnimation { duration: 120 } }
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 3
+                spacing: 4
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 5
+                Repeater {
+                    model: Media.list
+                    delegate: Rectangle {
+                        id: pill
+                        required property var modelData
+                        readonly property bool active: modelData === card.player
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1   // equal widths regardless of label length
+                        Layout.fillHeight: true
+                        radius: 11
+                        color: active ? Theme.overlay : (pillMouse.containsMouse ? Qt.alpha(Theme.overlay, 0.45) : "transparent")
+                        Behavior on color { ColorAnimation { duration: 120 } }
 
-                        Glyph {
-                            text: pill.modelData.isPlaying ? Icons.music : Icons.pause
-                            size: 11
-                            color: pill.modelData.isPlaying ? Theme.accent : Theme.muted
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 6
+
+                            Item { Layout.fillWidth: true }
+                            Glyph {
+                                text: pill.modelData.isPlaying ? Icons.music : Icons.pause
+                                size: 12
+                                color: pill.modelData.isPlaying ? Theme.accent : Theme.muted
+                            }
+                            Text {
+                                Layout.maximumWidth: Math.max(0, pill.width - 38)
+                                text: pill.modelData.identity || "Player"
+                                elide: Text.ElideRight
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                font.weight: pill.active ? Font.DemiBold : Font.Medium
+                                color: pill.active ? Theme.fgStrong : Theme.muted
+                            }
+                            Item { Layout.fillWidth: true }
                         }
-                        Text {
-                            Layout.fillWidth: true
-                            text: pill.modelData.identity || "Player"
-                            elide: Text.ElideRight
-                            font.family: Theme.font
-                            font.pixelSize: 11
-                            font.weight: pill.active ? Font.DemiBold : Font.Medium
-                            color: pill.active ? Theme.fgStrong : Theme.muted
-                        }
-                    }
 
-                    MouseArea {
-                        id: pillMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Media.select(pill.modelData)
+                        MouseArea {
+                            id: pillMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Media.select(pill.modelData)
+                        }
                     }
                 }
             }

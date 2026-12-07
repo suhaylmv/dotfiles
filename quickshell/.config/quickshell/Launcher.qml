@@ -6,17 +6,17 @@ import "Fuzzy.js" as Fuzzy
 
 // Launcher state, search and actions; LauncherWindow.qml draws it.
 //   apps:     type to search; empty shows the 5 most-launched apps
-//   commands: start with ">" (lock, reboot, theme, night light, ...)
+//   commands: start with "/" (lock, reboot, theme, night light, ...)
 //   power:    three tiles, Lock / Reboot / Power off (never suspend:
 //             this laptop doesn't wake from it)
-//   wallpaper: ">wall" turns the window into the carousel picker
+//   wallpaper: "/wall" turns the window into the carousel picker
 //             (LauncherWindow + Wallpaper.qml); text after it filters
 //   qs ipc call launcher toggle | power | wallpaper | close
 Singleton {
     id: root
 
     property bool open: false
-    property string mode: "apps"      // "apps" | "power" | "wallpaper" (opens with ">wall ")
+    property string mode: "apps"      // "apps" | "power" | "wallpaper" (opens with "/wall ")
     property bool picking: false      // the wallpaper carousel is showing (set by LauncherWindow)
 
     // LauncherWindow resets its text and selection for the mode
@@ -94,7 +94,7 @@ Singleton {
         return best + Math.min(15, 4 * Math.log2(1 + (counts[a.id] || 0)))
     }
 
-    // ---- commands (after ">") ----
+    // ---- commands (after "/") ----
     readonly property var commands: [
         { key: "cmd:lock", name: "Lock", detail: "Lock the screen", glyph: Icons.lock,
           words: "screen", action: () => sh("pidof hyprlock || hyprlock") },
@@ -106,15 +106,29 @@ Singleton {
           detail: "Switch the desktop theme", glyph: Icons.themeToggle,
           words: "theme dark light", action: () => sh("~/.local/bin/theme-switch") },
         // fill: Enter puts this text in the search field instead of running
-        // something (">wall" switches the window to the carousel)
+        // something ("/wall" switches the window to the carousel)
         { key: "cmd:wallpaper", name: "Wallpaper", detail: "Pick a wallpaper", glyph: Icons.wallpaper,
-          words: "background wall", fill: ">wall " },
+          words: "background wall", fill: "/wall " },
         { key: "cmd:night", name: "Night light", detail: NightLight.active ? "Turn off" : "Turn on",
           glyph: Icons.night, words: "warm hyprsunset", action: () => NightLight.toggle() },
+        { key: "cmd:awake", name: "Keep awake", detail: KeepAwake.active ? "Allow idle" : "Prevent dim and lock",
+          glyph: Icons.coffee, words: "caffeine idle hypridle screen", action: () => KeepAwake.toggle() },
         { key: "cmd:dnd", name: "Do not disturb", detail: Notifs.dnd ? "Turn off" : "Turn on",
           glyph: Icons.bellOff, words: "notifications silent dnd", action: () => { Notifs.dnd = !Notifs.dnd } },
         { key: "cmd:clipboard", name: "Clipboard", detail: "Clipboard history", glyph: Icons.clipboard,
           words: "clipse paste history", action: () => Clipboard.show() },
+        { key: "cmd:wifi", name: "Wi-Fi", detail: "Manage wireless networks", glyph: Icons.wifi[3],
+          words: "network impala internet", action: () => sh("~/.local/bin/float-tui wifi Wi-Fi impala") },
+        { key: "cmd:bluetooth", name: "Bluetooth", detail: "Manage Bluetooth devices", glyph: Icons.bluetooth,
+          words: "bt devices bluetui", action: () => sh("~/.local/bin/float-tui bluetui Bluetooth bluetui") },
+        { key: "cmd:audio", name: "Audio mixer", detail: "Outputs, inputs and app volumes", glyph: Icons.mixer,
+          words: "sound volume pipewire wiremix", action: () => sh("~/.local/bin/float-tui wiremix Audio wiremix") },
+        { key: "cmd:monitor", name: "System monitor", detail: "CPU, memory and processes", glyph: Icons.monitor,
+          words: "activity cpu memory processes btop", action: () => sh("~/.local/bin/float-tui btop Monitor btop") },
+        { key: "cmd:docker", name: "Docker", detail: "Containers, images and logs", glyph: Icons.docker,
+          words: "containers lazydocker", action: () => sh("~/.local/bin/float-tui lazydocker Docker lazydocker") },
+        { key: "cmd:disk", name: "Disk usage", detail: "Inspect folder sizes", glyph: Icons.disk,
+          words: "storage ncdu space", action: () => sh("~/.local/bin/float-tui ncdu Disk ncdu ~") },
     ]
 
     readonly property var power: commands.slice(0, 3)
@@ -123,7 +137,7 @@ Singleton {
     // Plain function, called from a binding: QML still tracks what it reads
     // (apps, counts, commands), so results refresh when those change.
     function results(text) {
-        if (text.startsWith(">")) {
+        if (text.startsWith("/")) {
             const q = text.slice(1).trim()
             if (!q) return commands
             return commands

@@ -28,7 +28,31 @@
   };
 
   networking.hostName = "excalibur";
-  networking.networkmanager.enable = true;
+  networking.useDHCP = false;
+
+  # Standalone iwd handles Wi-Fi + DHCP + DNS (required by impala; NetworkManager's
+  # iwd backend registers its own netconfig agent and rejects impala's connections).
+  networking.wireless.iwd = {
+    enable = true;
+    settings = {
+      General.EnableNetworkConfiguration = true;
+      Network.NameResolvingService = "systemd";
+      Rank.BandModifier5GHz = 2.0;   # prefer 5 GHz when both bands are in range
+    };
+  };
+
+  # systemd-networkd handles wired Ethernet and USB phone tethering only
+  # (Wi-Fi stays unmanaged so it never races with iwd's DHCP); wait-online off
+  # so boot never stalls offline.
+  systemd.network = {
+    enable = true;
+    wait-online.enable = false;
+    networks."20-wired" = {
+      matchConfig.Name = "en* eth* usb*";
+      networkConfig.DHCP = "yes";
+    };
+  };
+  services.resolved.enable = true;
 
   # Bluetooth: runs the bluez daemon (bluetoothctl); bluetui is the TUI for it
   hardware.bluetooth.enable = true;
@@ -60,7 +84,7 @@
   users.users.suhaylmv = {
     isNormalUser = true;
     description = "Suhayl";
-    extraGroups = [ "networkmanager" "wheel" "video" "storage" "input" "docker" ];
+    extraGroups = [ "wheel" "video" "storage" "input" "docker" ];
   };
 
   nixpkgs.config.allowUnfree = true;
@@ -128,11 +152,9 @@
     # system utils
     vim
     wget
-    glib
     killall
     zip
     unzip
-    htop
     btop
     tree
     file
@@ -146,18 +168,15 @@
     ncdu
     exfatprogs
     rclone                   # Google Drive uploads (config + token outside this repo)
-    chafa                    # image previews in the terminal (wallpaper picker)
 
     # daemons & dependencies
     wl-clipboard
     clipse                   # clipboard history
-    networkmanagerapplet
-    pavucontrol
+    impala                   # Wi-Fi TUI (iwd)
+    wiremix                  # PipeWire audio mixer TUI
     bluetui                  # Bluetooth TUI
     brightnessctl
     playerctl
-    grim
-    slurp
     quickshell
     hyprsunset               # night light (warm screen); schedule lives in quickshell/NightLight.qml
     libnotify                # notify-send, for testing notifications
@@ -176,14 +195,12 @@
     hunspellDicts.es_ES
     nautilus
     ghostty
-    kitty
     gnome-calculator
     mpv
     vlc
     xdg-utils
     papirus-icon-theme
     kdePackages.ocean-sound-theme   # Quickshell's sounds (Sounds.qml)
-    nwg-look
     zathura
     shotwell
     foliate
@@ -191,7 +208,6 @@
     snapshot
     _7zz                     # also File Roller's backend (see the overlay above)
     peazip
-    eyedropper
     vesktop
     papers
 
@@ -235,6 +251,7 @@
     stow
     gh
     lazygit
+    lazydocker
     jq
     yq-go
     curl
@@ -283,7 +300,6 @@
     cargo
     lua-language-server
     stylua
-    nil
     nixd
     nixfmt
   ];

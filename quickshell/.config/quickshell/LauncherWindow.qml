@@ -4,8 +4,8 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
 
-// The launcher (CTRL+SPACE), the power tiles (SUPER+M, the panel's Power
-// tile) and the wallpaper carousel (">wall", the panel's Wallpaper tile).
+// The launcher (SUPER+ESCAPE), the power tiles (SUPER+M, the panel's Power
+// tile) and the wallpaper carousel ("/wall", the panel's Wallpaper tile).
 // Drops down under the bar like the panel; the card grows downward as
 // results come in and widens for the carousel. Logic lives in Launcher.qml
 // and Wallpaper.qml.
@@ -47,9 +47,9 @@ PanelWindow {
                                           + thumbHeight + 12 + captionHeight + pad + 4
 
     readonly property bool power: Launcher.mode === "power"
-    readonly property bool commandMode: input.text.startsWith(">")
-    // ">wall", ">wallpaper", ">wall city": the carousel, filtered by the rest
-    readonly property var wallMatch: power ? null : input.text.match(/^>\s*wall\S*\s*(.*)$/)
+    readonly property bool commandMode: input.text.startsWith("/")
+    // "/wall", "/wallpaper", "/wall city": the carousel, filtered by the rest
+    readonly property var wallMatch: power ? null : input.text.match(/^\/\s*wall\S*\s*(.*)$/)
     readonly property bool picking: wallMatch !== null
     readonly property string wallQuery: picking ? wallMatch[1] : ""
     readonly property var items: power || picking ? [] : Launcher.results(input.text)
@@ -79,7 +79,7 @@ PanelWindow {
         // already open (SUPER+M over the search), so focus is set here
         function onReset() {
             const wasPicking = win.picking
-            input.text = Launcher.mode === "wallpaper" ? ">wall " : ""
+            input.text = Launcher.mode === "wallpaper" ? "/wall " : ""
             list.currentIndex = 0
             tiles.current = 0
             // reopened on the carousel: picking stays true, so
@@ -229,7 +229,7 @@ PanelWindow {
                         Text {
                             visible: !input.text
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Search apps, or > for commands"
+                            text: "Search apps, or / for commands"
                             font: input.font
                             color: Theme.muted
                         }

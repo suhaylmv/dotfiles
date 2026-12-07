@@ -22,11 +22,11 @@ Singleton {
 
     // ---- settings ----
     readonly property string dir: "/run/current-system/sw/share/sounds/ocean/stereo/"
-    property string notificationSound: dir + "device-added.oga"
+    property string notificationSound: Quickshell.env("HOME") + "/.local/share/sounds/notification_simple-01.ogg"
     property string volumeSound: dir + "audio-volume-change.oga"
     property string batteryLowSound: dir + "battery-low.oga"   // at 15%, see Battery.qml
     // loudness per sound, 0-1 (pw-play --volume: linear, 0.5 = -6 dB)
-    property real notificationLevel: 0.1               // owner set it (for Soft delay); file unmodified
+    property real notificationLevel: 0.3
     property real volumeLevel: 0.4                     // the click was too loud at 1
     property real batteryLowLevel: 1.0
     // Play both channels to both ears (measured equal), for sounds mixed to

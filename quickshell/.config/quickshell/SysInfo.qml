@@ -5,9 +5,9 @@ import Quickshell.Io
 
 // CPU, memory, storage and network for the bar. CPU every 3s, memory and Wi-Fi
 // signal every 5s, read straight from /proc (FileView: no process per read).
-// Root partition storage comes from `df` once a minute. The rest of the network
-// info comes from nmcli, run only when NetworkManager reports a change
-// (`nmcli monitor`), plus once a minute as a fallback.
+// Root partition storage comes from `df` once a minute. Network info comes from
+// iwctl (Wi-Fi) + sysfs (Ethernet) + ip, refreshed on link/IP changes
+// (`ip monitor link address`), plus once a minute as a fallback.
 Singleton {
     id: root
 
@@ -65,50 +65,83 @@ Singleton {
         }
     }
 
-    // ---- network (NetworkManager) ----
+    // ---- network (iwd for Wi-Fi, systemd-networkd / sysfs for Ethernet) ----
     property string netType: "none"   // "wifi" | "ethernet" | "none"
     property string ssid: ""
     property int signal: 0            // percent
     property string ifname: ""
     property string ip: ""
 
+    // -100 dBm = 0%, -40 dBm or better = 100%
+    function dbmToPct(dbm) {
+        return Math.round(100 - 100 * (-40 - Math.min(-40, Math.max(-100, dbm))) / 60)
+    }
+
     Process {
         id: net
-        // three sections: devices, Wi-Fi networks (cached, no rescan), IPv4 addresses.
-        // Its signal is from the last scan and goes stale; `wireless` below
-        // keeps it current.
+        // two sections: hardware interfaces (Wi-Fi via iwctl, wired via sysfs)
+        // and global IPv4 addresses. Real NICs have /sys/class/net/<dev>/device,
+        // which skips virtual interfaces (lo, docker0, veth*, bridges).
         command: ["sh", "-c",
-            "nmcli -t -e no -f TYPE,STATE,DEVICE device; echo ---; " +
-            "nmcli -t -e no -f IN-USE,SIGNAL,SSID device wifi list --rescan no; echo ---; " +
+            "for d in /sys/class/net/*; do " +
+            "  dev=${d##*/}; " +
+            "  if [ -d \"$d/wireless\" ] || [ -d \"$d/phy80211\" ]; then " +
+            "    echo \"WIFI:$dev\"; iwctl station \"$dev\" show 2>/dev/null; " +
+            "  elif [ -d \"$d/device\" ] && [ \"$(cat \"$d/operstate\" 2>/dev/null)\" = \"up\" ]; then " +
+            "    echo \"ETH:$dev\"; " +
+            "  fi; " +
+            "done; echo ===NET===; " +
             "ip -4 -o addr show scope global"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                const [devs, wifis, addrs] = text.split("---\n").map(s => s.split("\n").filter(l => l))
-                // first connected device, Wi-Fi or Ethernet
-                const dev = (devs || []).map(l => l.split(":"))
-                    .find(f => (f[0] === "wifi" || f[0] === "ethernet") && f[1].startsWith("connected"))
-                if (!dev) { root.netType = "none"; root.ifname = ""; root.ip = ""; return }
-                root.netType = dev[0]
-                root.ifname = dev[2]
-                // "*:74:Network name" (the SSID may contain ':')
-                const inUse = (wifis || []).find(l => l.startsWith("*:"))
-                if (inUse) {
-                    const f = inUse.split(":")
-                    root.signal = parseInt(f[1]) || 0
-                    root.ssid = f.slice(2).join(":")
-                }
+                const clean = text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")
+                const [ifaceRaw, addrRaw] = clean.split("===NET===\n")
+                const addrs = (addrRaw || "").split("\n").filter(l => l)
                 // "3: wlan0    inet 192.168.1.5/24 brd ..."
-                const a = (addrs || []).find(l => l.split(/\s+/)[1] === root.ifname)
-                root.ip = a ? a.split(/\s+/)[3].split("/")[0] : ""
-                wireless.reload()             // the live signal over the scan's
+                const ipFor = iface => {
+                    const a = addrs.find(l => l.split(/\s+/)[1] === iface)
+                    return a ? a.split(/\s+/)[3].split("/")[0] : ""
+                }
+
+                // 1. Wired Ethernet / USB tether (preferred if both are up)
+                for (const line of (ifaceRaw || "").split("\n")) {
+                    if (!line.startsWith("ETH:")) continue
+                    const dev = line.slice(4).trim()
+                    const ip = ipFor(dev)
+                    if (!ip) continue
+                    root.netType = "ethernet"
+                    root.ifname = dev
+                    root.ssid = ""
+                    root.ip = ip
+                    return
+                }
+
+                // 2. Wi-Fi via standalone iwd
+                for (const block of (ifaceRaw || "").split(/^WIFI:/m).slice(1)) {
+                    const dev = block.split("\n")[0].trim()
+                    const state = (block.match(/^\s*State\s+(\S+)/m) || [])[1]
+                    if (state !== "connected") continue
+                    const ssidM = block.match(/^\s*Connected network\s+(.+?)\s*$/m)
+                    const rssiM = block.match(/^\s*RSSI\s+(-?\d+)/m)
+                    root.netType = "wifi"
+                    root.ifname = dev
+                    root.ssid = ssidM ? ssidM[1] : ""
+                    if (rssiM) root.signal = root.dbmToPct(parseFloat(rssiM[1]))
+                    root.ip = ipFor(dev)
+                    wireless.reload()
+                    return
+                }
+
+                root.netType = "none"
+                root.ifname = ""
+                root.ssid = ""
+                root.ip = ""
             }
         }
     }
 
-    // Live signal of the connected interface: /proc/net/wireless has its
-    // level in dBm, turned into a percentage the way NetworkManager does
-    // (-100 dBm = 0%, -40 dBm or better = 100%).
+    // Live signal of the connected Wi-Fi interface from /proc/net/wireless
     FileView {
         id: wireless
         path: "/proc/net/wireless"
@@ -119,18 +152,17 @@ Singleton {
             if (!line) return
             const dbm = parseFloat(line.split(/\s+/).filter(f => f)[3])
             if (isNaN(dbm) || dbm >= 0) return
-            root.signal = Math.round(100 - 100 * (-40 - Math.min(-40, Math.max(-100, dbm))) / 60)
+            root.signal = root.dbmToPct(dbm)
         }
     }
 
-    // NetworkManager prints a line on every change (device state, connection,
-    // connectivity); refresh shortly after, once per burst of lines
+    // `ip monitor` prints a line on any link or address change (covers both
+    // iwd Wi-Fi and systemd-networkd wired/USB interfaces); debounce per burst
     Process {
         id: monitor
-        command: ["nmcli", "monitor"]
+        command: ["ip", "monitor", "link", "address"]
         running: true
         stdout: SplitParser { onRead: _ => netSoon.restart() }
-        // stopped (NetworkManager restarted?): start again in a bit
         onExited: monitorRestart.start()
     }
     Timer { id: monitorRestart; interval: 5000; onTriggered: { monitor.running = true; netSoon.restart() } }

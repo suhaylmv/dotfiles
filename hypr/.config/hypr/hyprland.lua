@@ -212,27 +212,24 @@ hl.window_rule({
     match = { class = "^(obsidian)$" },
     workspace = "2 silent",
 })
-hl.window_rule({
-    name = "nmtui-float",   -- opened by clicking the bar's network icon
-    match = { class = "^(com\\.suhaylmv\\.nmtui)$" },
-    float = true,
-    center = true,
-    size = { 900, 600 },
-})
-hl.window_rule({
-    name = "wifi-float",    -- right-click on the bar's network icon (nmtui connect)
-    match = { class = "^(com\\.suhaylmv\\.wifi)$" },
-    float = true,
-    center = true,
-    size = { 640, 480 },
-})
-hl.window_rule({
-    name = "bluetui-float", -- Bluetooth tile in the dashboard panel (right-click)
-    match = { class = "^(com\\.suhaylmv\\.bluetui)$" },
-    float = true,
-    center = true,
-    size = { 760, 520 },
-})
+-- floating TUI helpers (launched via ~/.local/bin/float-tui)
+local float_tuis = {
+    { "wifi",       { 780,  540 } },  -- impala (bar network click)
+    { "bluetui",    { 780,  540 } },  -- bluetui (dashboard Bluetooth right-click)
+    { "wiremix",    { 860,  540 } },  -- wiremix (dashboard audio mixer)
+    { "btop",       { 1200, 760 } },  -- btop (bar CPU/memory click)
+    { "lazydocker", { 1200, 760 } },  -- lazydocker (launcher)
+    { "ncdu",       { 960,  640 } },  -- ncdu (bar memory right-click)
+}
+for _, t in ipairs(float_tuis) do
+    hl.window_rule({
+        name = t[1] .. "-float",
+        match = { class = "^(com\\.suhaylmv\\." .. t[1] .. ")$" },
+        float = true,
+        center = true,
+        size = t[2],
+    })
+end
 hl.window_rule({
     name = "mpv-float",
     match = { class = "^(mpv)$" },
@@ -307,8 +304,8 @@ local mainMod = "SUPER"
 -- APPS
 hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher toggle"), { description = "Apps: Launcher" })   -- Quickshell launcher
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(terminal), { description = "Apps: Terminal" })   -- SUPER+T is the terminal scratchpad
--- Dark / light theme has no bind: ">theme" in the launcher (or theme-switch)
-hl.bind(mainMod .. " + asciitilde", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher wallpaper"), { description = "Apps: Wallpaper" })   -- wallpaper carousel (the launcher's >wall)
+-- Dark / light theme has no bind: "/theme" in the launcher (or theme-switch)
+hl.bind(mainMod .. " + asciitilde", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher wallpaper"), { description = "Apps: Wallpaper" })   -- wallpaper carousel (the launcher's /wall)
 hl.bind(mainMod .. " + SHIFT + slash", hl.dsp.exec_cmd("timeout 1 qs ipc call keybinds toggle"), { description = "Apps: Keybinds (this list)" })   -- SUPER+? : Quickshell cheat sheet
 -- Power tiles: Lock / Reboot / Power off, Lock preselected (SUPER+M, Enter
 -- locks). If Quickshell isn't running, lock directly; pidof stops a second
