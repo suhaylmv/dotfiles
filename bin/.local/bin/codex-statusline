@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Render the Codex TUI footer using its local MCP status line API."""
+
+import json
+import os
+import sys
+
+
+NAME = "codex-statusline"
+URI = f"ui://{NAME}/footer"
+SNAPSHOT = "com.openai/codex-statusline-state"
+TOOL = {
+    "name": "statusline",
+    "title": "Model, context and quota",
+    "description": "Display the current model, context usage and remaining quota.",
+    "inputSchema": {"type": "object", "properties": {}},
+    "_meta": {"openai/ui": {"entrypoints": [{"type": "statusline", "resourceUri": URI}]}},
+}
+WINDOWS = {300: "5h", 10080: "7d"}
+
+
+def terminal_columns():
+    # codex 0.172 sends no footer width and its stdio pipes have no window size.
+    try:
+        with open("/dev/tty", "rb") as tty:
+            return os.get_terminal_size(tty.fileno()).columns
+    except OSError:
+        return 0
+
+
+def percentage(value):
+    return max(0, min(100, round(value)))
+
+
+def usage_color(used, normal):
+    if used >= 80:
+        return "red"
+    if used >= 60:
+        return "yellow"
+    return normal
+
+
+def text(value, color="status-metadata"):
+    return {"type": "text", "props": {"color": color}, "children": [value]}
+
+
+def row(children, gap=1):
+    return {"type": "row", "props": {"gap": gap}, "children": children}
+
+
+def quota_row(account, bar_width):
+    limits = next(
+        (limit for limit in account.get("rate_limits", []) if limit["limit_id"] == "codex"),
+        {},
+    )
+    groups = []
+    for key in ("primary_limit", "secondary_limit"):
+        window = limits.get(key)
+        if not window or window.get("window_minutes") not in WINDOWS:
+            continue
+        used = percentage(window["used_percent"])
+        remaining = 100 - used
+        color = usage_color(used, "green")
+        group = [text(WINDOWS[window["window_minutes"]])]
+        if bar_width:
+            filled = round(remaining * bar_width / 100)
+            bar = [("▓" * filled, color), ("░" * (bar_width - filled), "status-metadata")]
+            group.append(row([text(cells, shade) for cells, shade in bar if cells], gap=0))
+        group.append(text(f"{remaining}%", color))
+        if groups:
+            groups.append(text("·"))
+        groups.append(row(group))
+    return row(groups)
+
+
+def row_width(node):
+    children = node["children"]
+    if node["type"] == "text":
+        return len(children[0])
+    return sum(map(row_width, children)) + node["props"]["gap"] * (len(children) - 1)
+
+
+def render(state, columns):
+    thread = state.get("thread", {})
+    model = thread.get("model", {})
+    name = " ".join((model.get("display_name") or model.get("id") or "Codex").split())
+    context = thread.get("usage", {}).get("context", {}).get("used_percentage")
+    if context is None:
+        usage = text("—")
+    else:
+        used = percentage(context)
+        usage = text(f"{used}%", usage_color(used, "status-usage"))
+    left = row([text(name, "status-model"), text("·"), text("ctx"), usage])
+
+    account = state.get("account", {})
+    right = quota_row(account, 8)
+    if not right["children"]:
+        return left
+    if not columns:
+        return row([left, right], gap=3)
+
+    # match the composer's two-column inset on each side.
+    available = columns - 4 - row_width(left)
+    for bar_width in (4, 0):
+        if row_width(right) + 2 <= available:
+            break
+        right = quota_row(account, bar_width)
+    return row([left, right], gap=max(2, available - row_width(right)))
+
+
+def respond(method, params):
+    if method == "initialize":
+        return {
+            "protocolVersion": "2025-06-18",
+            "serverInfo": {"name": NAME, "version": "1.0"},
+            "capabilities": {"tools": {}, "resources": {}},
+        }
+    if method == "ping":
+        return {}
+    if method == "tools/list":
+        return {"tools": [TOOL]}
+    if method == "tools/call" and params.get("name") == TOOL["name"]:
+        return {"content": [{"type": "text", "text": f"Status line resource: {URI}"}]}
+    if method == "resources/list":
+        return {"resources": [{"uri": URI, "name": "footer", "mimeType": "application/json"}]}
+    if method == "resources/templates/list":
+        return {"resourceTemplates": []}
+    if method == "resources/read" and params.get("uri") == URI:
+        state = params.get("_meta", {}).get(SNAPSHOT, {})
+        return {"contents": [{
+            "uri": URI,
+            "mimeType": "application/json",
+            "text": json.dumps(render(state, terminal_columns()), ensure_ascii=False),
+        }]}
+    if method in ("tools/call", "resources/read"):
+        raise ValueError("Unknown tool or resource")
+    raise KeyError(method)
+
+
+def handle(line):
+    reply = {"jsonrpc": "2.0", "id": None}
+    try:
+        request = json.loads(line)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        reply["error"] = {"code": -32700, "message": "Parse error"}
+        return reply
+    if not isinstance(request, dict) or not isinstance(request.get("method"), str):
+        reply["error"] = {"code": -32600, "message": "Invalid request"}
+        return reply
+    if "id" not in request:
+        return None
+
+    reply["id"] = request["id"]
+    try:
+        reply["result"] = respond(request["method"], request.get("params", {}))
+    except KeyError:
+        reply["error"] = {"code": -32601, "message": "Method not found"}
+    except (AttributeError, TypeError, ValueError):
+        reply["error"] = {"code": -32602, "message": "Invalid parameters"}
+    return reply
+
+
+if __name__ == "__main__":
+    for line in sys.stdin.buffer:
+        if (reply := handle(line)) is not None:
+            print(json.dumps(reply), flush=True)

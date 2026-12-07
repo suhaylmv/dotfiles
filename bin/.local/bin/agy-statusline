@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Custom status line for Antigravity CLI (agy).
+# Reads agy's session JSON from stdin and prints a single-line status bar
+# using Ghostty's 16-color ANSI palette (no hardcoded hex).
+set -euo pipefail
+
+cols="${COLUMNS:-0}"
+[[ "$cols" =~ ^[0-9]+$ ]] || cols=0
+
+jq -rn --argjson cols "$cols" '
+  def clamp: if . < 0 then 0 elif . > 100 then 100 else . end;
+
+  def rep($s; $n): if $n <= 0 then "" else $s * $n end;
+
+  def vlen: gsub("\u001b\\[[0-9;]*m"; "") | length;
+
+  def fmt_label: sub("weekly$"; "7d");
+
+  def bar($pct; $color):
+    (($pct * 8 / 100) | round) as $filled
+    | (if $filled < 0 then 0 elif $filled > 8 then 8 else $filled end) as $n
+    | "\($color)\(rep("▓"; $n))\u001b[90m\(rep("░"; 8 - $n))\u001b[0m";
+
+  def fmt_reset:
+    if . == null or . <= 0 then ""
+    else
+      floor
+      | if . >= 86400 then
+          ((. / 86400) | floor) as $d
+          | (((. % 86400) / 3600) | floor) as $h
+          | if $h > 0 then "\($d)d\($h)h" else "\($d)d" end
+        elif . >= 3600 then
+          ((. / 3600) | floor) as $h
+          | (((. % 3600) / 60) | floor) as $m
+          | if $m > 0 then "\($h)h\($m)m" else "\($h)h" end
+        elif . >= 60 then
+          "\((. / 60) | floor)m"
+        else
+          "<1m"
+        end
+    end;
+
+  (try input catch {}) as $in
+  | "\u001b[0m"    as $rst
+  | "\u001b[90m"   as $sep
+  | "\u001b[2;37m" as $muted
+  | "\u001b[34m"   as $blue
+  | "\u001b[36m"   as $cyan
+  | "\u001b[32m"   as $green
+  | "\u001b[33m"   as $yellow
+  | "\u001b[31m"   as $red
+
+  # model + effort (avoid duplicating effort if display_name already includes it)
+  | ($in.model.display_name // $in.model.id // "") as $raw_model
+  | ($in.model.effort // "") as $effort
+  | (
+      if $raw_model == "" then ""
+      elif $effort != "" then
+        ($raw_model | sub("\\s*\\(" + $effort + "\\)$"; ""; "i")) as $base
+        | "\($blue)\($base)\($rst) \($cyan)(\($effort))\($rst)"
+      else
+        "\($blue)\($raw_model)\($rst)"
+      end
+    ) as $model_seg
+
+  # context window used %
+  | (($in.context_window.used_percentage // 0) | round | clamp) as $ctx
+  | (if $ctx >= 80 then $red elif $ctx >= 60 then $yellow else $blue end) as $ctx_col
+  | "\($muted)ctx\($rst) \($ctx_col)\($ctx)%\($rst)" as $ctx_seg
+
+  # quota buckets: compact 3p percentages grouped together, bar buckets on the right
+  | (($in.quota // {}) | to_entries | map(select(.value.remaining_fraction != null))) as $qentries
+  | ($qentries | map(select((.key | startswith("3p-")) or .key == "3p")) | sort_by([.value.reset_in_seconds // 1e12, .key])) as $tp_entries
+  | ($qentries | map(select(((.key | startswith("3p-")) or .key == "3p") | not)) | sort_by([.value.reset_in_seconds // 1e12, .key])) as $bar_entries
+
+  | (
+      if ($tp_entries | length) == 0 then ""
+      else
+        "\($muted)3p\($rst) " + (
+          $tp_entries
+          | map(
+              ((.value.remaining_fraction * 100) | round | clamp) as $rem
+              | (if $rem <= 20 then $red elif $rem <= 40 then $yellow else $green end) as $qcol
+              | (if .key == "3p" then "" else "\($muted)\(.key | sub("^3p-"; "") | fmt_label)\($rst) " end) as $win
+              | "\($win)\($qcol)\($rem)%\($rst)"
+            )
+          | join(" \($sep)·\($rst) ")
+        )
+      end
+    ) as $tp_seg
+
+  | ($bar_entries | map(.key | split("-")[0]) | unique | length) as $bar_families
+  | (
+      $bar_entries
+      | map(
+          ((if $bar_families == 1 and (.key | contains("-")) then (.key | sub("^[^-]+-"; "")) else .key end) | fmt_label) as $label
+          | ((.value.remaining_fraction * 100) | round | clamp) as $rem
+          | (if $rem <= 20 then $red elif $rem <= 40 then $yellow else $green end) as $qcol
+          | (.value.reset_in_seconds | fmt_reset) as $reset
+          | "\($muted)\($label)\($rst) \(bar($rem; $qcol)) \($qcol)\($rem)%\($rst)"
+            + (if $reset != "" then " \($muted)(\($reset))\($rst)" else "" end)
+        )
+      | join(" \($sep)·\($rst) ")
+    ) as $bar_seg
+
+  | ([$model_seg, $ctx_seg] | map(select(. != "")) | join(" \($sep)│\($rst) ")) as $left_body
+  | (if $left_body != "" then "  \($left_body)" else "" end) as $left
+  | ([$tp_seg, $bar_seg] | map(select(. != "")) | join(" \($sep)│\($rst) ")) as $right
+  | ($in.terminal_width // $in.width // (if $cols > 0 then $cols else null end)) as $width
+  | if $left != "" and $right != "" then
+      if $width != null then
+        ($width - ($left | vlen) - ($right | vlen) - 2) as $pad
+        | if $pad >= 2 then $left + rep(" "; $pad) + $right
+          else "\($left) \($sep)│\($rst) \($right)"
+          end
+      else
+        "\($left) \($sep)│\($rst) \($right)"
+      end
+    elif $left != "" then $left
+    elif $right != "" then
+      if $width != null and ($width - ($right | vlen) - 2) >= 2 then
+        rep(" "; $width - ($right | vlen) - 2) + $right
+      else
+        "  \($right)"
+      end
+    else ""
+    end
+'
