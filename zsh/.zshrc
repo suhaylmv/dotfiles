@@ -66,6 +66,7 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' menu no
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls --color $realpath'
+zstyle ':fzf-tab:complete:z:*' fzf-preview 'ls --color $realpath'
 
 # Aliases
 alias ls='ls --color'
@@ -73,7 +74,7 @@ alias t.='ghostty +new-window --working-directory="$PWD"'
 
 # Shell integrations
 # eval "$(fzf --zsh)"
-# eval "$(zoxide init --cmd cd zsh)"
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
 # pnpm
 export PNPM_HOME="$HOME/.local/share/pnpm"

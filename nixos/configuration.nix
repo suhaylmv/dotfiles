@@ -161,6 +161,7 @@
     atuin
     nitch
     fzf
+    zoxide
     yazi
     ffmpeg-full
     file-roller

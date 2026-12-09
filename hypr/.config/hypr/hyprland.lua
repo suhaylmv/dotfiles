@@ -263,6 +263,17 @@ hl.window_rule({
     size = { 1100, 750 },
 })
 hl.window_rule({
+    name = "obsidian-settings-float",
+    -- shares Obsidian's class; initial title is "Settings - <vault> - Obsidian <ver>"
+    match = {
+        class = "^(md\\.obsidian\\.Obsidian)$",
+        initial_title = "^Settings - .+ - Obsidian.*$",
+    },
+    float = true,
+    center = true,
+    size = { 1250, 850 },
+})
+hl.window_rule({
     name = "little-zen-float",
     -- Zen's small window for links opened from other apps (e.g. rclone's Google login);
     -- same class as the main window, but it starts with the title "Little Zen"

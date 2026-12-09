@@ -26,7 +26,7 @@ Singleton {
     property string volumeSound: dir + "audio-volume-change.oga"
     property string batteryLowSound: dir + "battery-low.oga"   // at 15%, see Battery.qml
     // loudness per sound, 0-1 (pw-play --volume: linear, 0.5 = -6 dB)
-    property real notificationLevel: 0.3
+    property real notificationLevel: 0.35
     property real volumeLevel: 0.4                     // the click was too loud at 1
     property real batteryLowLevel: 1.0
     // Play both channels to both ears (measured equal), for sounds mixed to
