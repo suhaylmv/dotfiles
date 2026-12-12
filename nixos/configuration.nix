@@ -121,6 +121,10 @@
     nerd-fonts.fira-code
     nerd-fonts.hack
     nerd-fonts.iosevka
+    nerd-fonts.blex-mono
+    nerd-fonts.geist-mono
+    nerd-fonts.monaspace
+    nerd-fonts.commit-mono
     jetbrains-mono
   ];
 

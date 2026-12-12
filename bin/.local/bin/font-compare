@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Side-by-side coding font comparator (Quickshell window).
+set -euo pipefail
+exec qs -p "${XDG_DATA_HOME:-$HOME/.local/share}/font-compare/shell.qml" "$@"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # status line for claude code (statusLine.command in ~/.claude/settings.json).
-# left: model, effort, context used. right: 5h / 7d plan limits as bars.
+# left: model, effort, context used. right: 5h / 7d remaining quota as bars.
 # uses ghostty's 16-color palette, same look as agy-statusline.
 set -euo pipefail
 
@@ -51,10 +51,10 @@ jq -rn --argjson cols "$cols" '
     | map(select(.[1].used_percentage != null))
     | map(
         .[0] as $label
-        | (.[1].used_percentage | round | clamp) as $used
-        | (if $used >= 80 then $red elif $used >= 60 then $yellow else $green end) as $col
+        | (100 - (.[1].used_percentage | round | clamp)) as $rem
+        | (if $rem <= 20 then $red elif $rem <= 40 then $yellow else $green end) as $col
         | ((.[1].resets_at // 0) | countdown) as $reset
-        | "\($muted)\($label)\($rst) \(bar($used; $col)) \($col)\($used)%\($rst)" as $short
+        | "\($muted)\($label)\($rst) \(bar($rem; $col)) \($col)\($rem)%\($rst)" as $short
         | [$short, $short + (if $reset != "" then " \($muted)(\($reset))\($rst)" else "" end)]
       )
     | (map(.[1]) | join(" \($sep)·\($rst) ")) as $right
