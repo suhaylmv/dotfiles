@@ -4,6 +4,8 @@
 import json
 import os
 import sys
+import time
+from datetime import datetime
 
 
 NAME = "codex-statusline"
@@ -48,7 +50,37 @@ def row(children, gap=1):
     return {"type": "row", "props": {"gap": gap}, "children": children}
 
 
-def quota_row(account, bar_width):
+def reset_seconds(window):
+    if (seconds := window.get("resets_in_seconds")) is not None:
+        return seconds
+    resets_at = window.get("resets_at")
+    if isinstance(resets_at, str):
+        try:
+            resets_at = datetime.fromisoformat(resets_at.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+    if not isinstance(resets_at, (int, float)):
+        return None
+    if resets_at > 1e12:  # milliseconds
+        resets_at /= 1000
+    return resets_at - time.time()
+
+
+def countdown(window):
+    seconds = reset_seconds(window)
+    if seconds is None or seconds <= 0:
+        return ""
+    seconds = int(seconds)
+    if seconds >= 86400:
+        return f"{seconds // 86400}d{seconds % 86400 // 3600}h"
+    if seconds >= 3600:
+        return f"{seconds // 3600}h{seconds % 3600 // 60}m"
+    if seconds >= 60:
+        return f"{seconds // 60}m"
+    return "<1m"
+
+
+def quota_row(account, bar_width, resets=True):
     limits = next(
         (limit for limit in account.get("rate_limits", []) if limit["limit_id"] == "codex"),
         {},
@@ -67,6 +99,8 @@ def quota_row(account, bar_width):
             bar = [("▓" * filled, color), ("░" * (bar_width - filled), "status-metadata")]
             group.append(row([text(cells, shade) for cells, shade in bar if cells], gap=0))
         group.append(text(f"{remaining}%", color))
+        if resets and (reset := countdown(window)):
+            group.append(text(f"({reset})"))
         if groups:
             groups.append(text("·"))
         groups.append(row(group))
@@ -99,12 +133,13 @@ def render(state, columns):
     if not columns:
         return row([left, right], gap=3)
 
-    # match the composer's two-column inset on each side.
+    # match the composer's two-column inset on each side; when space runs
+    # out, drop the reset countdowns first, then shrink the bars.
     available = columns - 4 - row_width(left)
-    for bar_width in (4, 0):
+    for bar_width, resets in ((8, False), (4, False), (0, False)):
         if row_width(right) + 2 <= available:
             break
-        right = quota_row(account, bar_width)
+        right = quota_row(account, bar_width, resets)
     return row([left, right], gap=max(2, available - row_width(right)))
 
 
