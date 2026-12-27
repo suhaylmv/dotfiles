@@ -1,4 +1,4 @@
-{ pkgs, zen-browser, ... }:
+{ pkgs, zen-browser, llm-agents, ... }:
 
 {
   # Bootloader.
@@ -114,7 +114,13 @@
       });
     })
   ];
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings = {
+    experimental-features = [ "nix-command" "flakes" ];
+    extra-substituters = [ "https://cache.numtide.com" ];
+    extra-trusted-public-keys = [
+      "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+    ];
+  };
 
   fonts.packages = with pkgs; [
     nerd-fonts.jetbrains-mono
@@ -207,6 +213,7 @@
     papirus-icon-theme
     kdePackages.ocean-sound-theme   # Quickshell's sounds (Sounds.qml)
     zathura
+    inlyne
     shotwell
     foliate
     gnome-disk-utility
@@ -248,7 +255,6 @@
 
     # dev tools
     zed-editor
-    jetbrains.datagrip
     postman
     insomnia
     httpie
@@ -266,7 +272,7 @@
     tree-sitter
     shfmt
     claude-code
-    codex
+    llm-agents.packages."${pkgs.stdenv.hostPlatform.system}".codex
     antigravity-cli
     antigravity-acp
     opencode

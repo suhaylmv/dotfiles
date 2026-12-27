@@ -13,11 +13,14 @@
       url = "github:Gerg-L/spicetify-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # no nixpkgs.follows so derivations match cache.numtide.com
+    llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
-  outputs = { self, nixpkgs, zen-browser, spicetify-nix, ... }: {
+  outputs = { self, nixpkgs, zen-browser, spicetify-nix, llm-agents, ... }: {
     nixosConfigurations.excalibur = nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit zen-browser spicetify-nix; };
+      specialArgs = { inherit zen-browser spicetify-nix llm-agents; };
       modules = [
         { nixpkgs.hostPlatform = "x86_64-linux"; }
         ./configuration.nix
