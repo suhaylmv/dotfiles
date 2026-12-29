@@ -197,7 +197,7 @@ end)
 -- layer fade on top would double the fade-in and drag out the close.
 hl.layer_rule({
     name = "quickshell-popups-no-anim",
-    match = { namespace = "^quickshell-(panel|launcher|clipboard|keybinds|osd|popups)$" },
+    match = { namespace = "^quickshell-(panel|launcher|clipboard|keybinds|balance|osd|popups)$" },
     no_anim = true,
 })
 

@@ -57,7 +57,7 @@ PanelWindow {
     // ---- show / hide ----
     function request(k) {
         // same spot as the panel, launcher, clipboard and cheat sheet; the panel has its own sliders
-        if (Notifs.panelOpen || Launcher.open || Clipboard.open || Keybinds.open) return
+        if (Notifs.panelOpen || Launcher.open || Clipboard.open || Keybinds.open || Balance.open) return
         kind = k
         if (shown) { hide.restart(); return }
         // volume and brightness keys also work on the lock screen: don't pop up

@@ -123,6 +123,8 @@ Singleton {
           words: "bt devices bluetui", action: () => sh("~/.local/bin/float-tui bluetui Bluetooth bluetui") },
         { key: "cmd:audio", name: "Audio mixer", detail: "Outputs, inputs and app volumes", glyph: Icons.mixer,
           words: "sound volume pipewire wiremix", action: () => sh("~/.local/bin/float-tui wiremix Audio wiremix") },
+        { key: "cmd:balance", name: "Balance", detail: "Make the left or right ear louder", glyph: Icons.headphones,
+          words: "audio earbuds headphones left right pan", action: () => Balance.show() },
         { key: "cmd:monitor", name: "System monitor", detail: "CPU, memory and processes", glyph: Icons.monitor,
           words: "activity cpu memory processes btop", action: () => sh("~/.local/bin/float-tui btop Monitor btop") },
         { key: "cmd:docker", name: "Docker", detail: "Containers, images and logs", glyph: Icons.docker,

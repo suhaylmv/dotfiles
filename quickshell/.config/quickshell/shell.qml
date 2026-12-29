@@ -1,5 +1,5 @@
 // Bar, wallpaper, dashboard panel, notification popups, volume/brightness OSD,
-// launcher, clipboard history, keybind cheat sheet.
+// launcher, clipboard history, keybind cheat sheet, left/right balance.
 //   qs ipc call panel toggle | open | close | toggleDnd
 //   qs ipc call theme reload
 //   qs ipc call osd brightness | volume
@@ -7,6 +7,7 @@
 //   qs ipc call wallpaper reload
 //   qs ipc call clipboard toggle | close
 //   qs ipc call keybinds toggle | close
+//   qs ipc call balance toggle | close | set <dB>
 //   qs ipc call media playPause | next | previous | cycle | prevPlayer
 import Quickshell
 
@@ -19,4 +20,5 @@ ShellRoot {
     LauncherWindow {}
     ClipboardWindow {}
     KeybindsWindow {}
+    BalanceWindow {}
 }

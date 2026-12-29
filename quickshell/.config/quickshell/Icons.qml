@@ -32,6 +32,7 @@ Singleton {
     readonly property string pin:           String.fromCodePoint(0xF0403) // nf-md-pin
     readonly property string image:         String.fromCodePoint(0xF02E9) // nf-md-image
     readonly property string mixer:         String.fromCodePoint(0xF066A) // nf-md-tune_vertical
+    readonly property string headphones:    String.fromCodePoint(0xF02CB) // nf-md-headphones
     readonly property string monitor:       String.fromCodePoint(0xF0127) // nf-md-chart_areaspline
     readonly property string docker:        String.fromCodePoint(0xF0868) // nf-md-docker
     readonly property string disk:          String.fromCodePoint(0xF02CA) // nf-md-harddisk
