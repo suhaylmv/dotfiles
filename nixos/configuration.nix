@@ -196,6 +196,8 @@
     hypridle
     grimblast                # screenshots
     satty                    # screenshot annotation
+    wl-screenrec             # screen recording (bin/record)
+    slurp                    # area picker for bin/record
     hyprpicker
     hyprpolkitagent
 

@@ -316,7 +316,7 @@ local mainMod = "SUPER"
 hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher toggle"), { description = "Apps: Launcher" })   -- Quickshell launcher
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(terminal), { description = "Apps: Terminal" })   -- SUPER+T is the terminal scratchpad
 -- Dark / light theme has no bind: "/theme" in the launcher (or theme-switch)
-hl.bind(mainMod .. " + asciitilde", hl.dsp.exec_cmd("timeout 1 qs ipc call launcher wallpaper"), { description = "Apps: Wallpaper" })   -- wallpaper carousel (the launcher's /wall)
+-- the wallpaper carousel has no bind either: "/wall" in the launcher
 hl.bind(mainMod .. " + SHIFT + slash", hl.dsp.exec_cmd("timeout 1 qs ipc call keybinds toggle"), { description = "Apps: Keybinds (this list)" })   -- SUPER+? : Quickshell cheat sheet
 -- Power tiles: Lock / Reboot / Power off, Lock preselected (SUPER+M, Enter
 -- locks). If Quickshell isn't running, lock directly; pidof stops a second
@@ -338,6 +338,9 @@ hl.bind(mainMod .. " + Print",           hl.dsp.exec_cmd(                  -- re
     "mkdir -p " .. shots .. " && grimblast --freeze save area - | satty --filename - " ..
     "--output-filename " .. shots .. "/%Y-%m-%d_%H-%M-%S-annotated.png " ..
     "--copy-command wl-copy --early-exit"), { description = "Screenshots: Region, then annotate" })
+-- screen recording, no sound (~/.local/bin/record); either bind stops it
+hl.bind(mainMod .. " + asciitilde",         hl.dsp.exec_cmd("record area"), { description = "Screenshots: Record area (again to stop)" })
+hl.bind(mainMod .. " + SHIFT + asciitilde", hl.dsp.exec_cmd("record screen"), { description = "Screenshots: Record screen (again to stop)" })
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Apps: Color picker" })   -- color picker: click a pixel, its hex goes to the clipboard
 
 -- SPECIAL WORKSPACES

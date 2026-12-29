@@ -9,6 +9,7 @@
 //   qs ipc call keybinds toggle | close
 //   qs ipc call balance toggle | close | set <dB>
 //   qs ipc call media playPause | next | previous | cycle | prevPlayer
+//   qs ipc call recording reload
 import Quickshell
 
 ShellRoot {

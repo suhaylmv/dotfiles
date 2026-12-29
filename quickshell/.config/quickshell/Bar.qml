@@ -5,7 +5,7 @@ import Quickshell.Wayland
 // The top bar (replaces Waybar), one per screen, same sizes:
 //   left:   NixOS logo, workspaces, now playing
 //   center: date (hover: this month and the next)
-//   right:  tray drawer, network, memory, CPU, battery, clock, bell
+//   right:  recording (while active), tray drawer, network, memory, CPU, battery, clock, bell
 Variants {
     model: Quickshell.screens
 
@@ -104,6 +104,7 @@ Variants {
                 anchors.rightMargin: 8
                 height: parent.height
 
+                BarRecording {}
                 BarTray { height: parent.height }
 
                 BarIcon {

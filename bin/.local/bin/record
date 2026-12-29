@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Usage: record [area|screen|stop]
+# Records the screen (no sound) to ~/Videos/Recordings. Run again to stop:
+# the file is then on the clipboard, ready to paste into a chat or file manager.
+set -euo pipefail
+
+# start time (ms) for the bar's pill, see quickshell/Recording.qml
+state="$XDG_RUNTIME_DIR/record-started"
+reload_bar() { timeout 1 qs ipc call recording reload >/dev/null 2>&1 & }
+
+# already recording: stop it, and let the first instance finish up
+if pkill -INT -x wl-screenrec; then exit 0; fi
+if [[ "${1:-}" == stop ]]; then
+    rm -f "$state"    # nothing was running: clear a leftover pill
+    reload_bar
+    exit 0
+fi
+# already selecting an area
+if pidof -q slurp; then exit 0; fi
+
+args=()
+case "${1:-area}" in
+    area)
+        # visible windows become click targets, like grimblast. matched by workspace
+        # name: scratchpads have no id. a maximized window hides the others.
+        boxes=$(hyprctl clients -j | jq -r --argjson mon "$(hyprctl monitors -j)" '
+            ($mon | map(if .specialWorkspace.name != "" then .specialWorkspace.name
+                        else .activeWorkspace.name end)) as $ws
+            | map(select(.workspace.name | IN($ws[])))
+            | (map(select(.fullscreen > 0) | .workspace.name)) as $full
+            | .[] | select(.fullscreen > 0 or (.workspace.name | IN($full[]) | not))
+            | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+        geom=$(slurp <<< "$boxes") || exit 0    # Esc cancels
+        # h264 needs even pixel sizes; at scale 1.33, 3 logical px = 4 real ones
+        IFS=', x' read -r x y w h <<< "$geom"
+        x=$((x / 3 * 3)) y=$((y / 3 * 3)) w=$((w / 6 * 6)) h=$((h / 6 * 6))
+        if ((w < 60 || h < 60)); then
+            notify-send -a record "Not recording" "That area is too small"
+            exit 1
+        fi
+        args=(-g "$x,$y ${w}x$h")
+        ;;
+    screen)
+        args=(-o "$(hyprctl monitors -j | jq -r '.[] | select(.focused).name')")
+        ;;
+    *)
+        echo "usage: record [area|screen|stop]" >&2
+        exit 2
+        ;;
+esac
+
+dir="$HOME/Videos/Recordings"
+mkdir -p "$dir"
+out="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
+
+# --no-damage: otherwise a motionless ending is cut off the video
+# bitrate is in bytes: 1 MB = 8 Mbps at most, usually far less
+date +%s%3N > "$state"
+reload_bar
+status=0
+log=$(wl-screenrec "${args[@]}" --low-power=off --no-damage --max-fps 24 \
+    -b "1 MB" -f "$out" 2>&1) || status=$?
+rm -f "$state"
+reload_bar
+
+if ((status != 0)) || [[ ! -s "$out" ]]; then
+    notify-send -a record -u critical "Recording failed" "$(tail -n 3 <<< "$log")"
+    exit 1
+fi
+
+# as a file, not as text, so apps attach the video itself
+wl-copy -t text/uri-list "file://$out"
+
+# clicking the notification plays the video
+action=$(notify-send -a record -A default=Play "Recording copied" \
+    "$(basename "$out") · $(du -h "$out" | cut -f1)")
+if [[ "$action" == default ]]; then exec mpv "$out"; fi
