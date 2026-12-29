@@ -34,6 +34,14 @@ def percentage(value):
     return max(0, min(100, round(value)))
 
 
+def token_count(value):
+    if value >= 999_500:
+        return f"{value / 1e6:.1f}".removesuffix(".0") + "M"
+    if value >= 1000:
+        return f"{round(value / 1000)}k"
+    return str(value)
+
+
 def usage_color(used, normal):
     if used >= 80:
         return "red"
@@ -118,12 +126,14 @@ def render(state, columns):
     thread = state.get("thread", {})
     model = thread.get("model", {})
     name = " ".join((model.get("display_name") or model.get("id") or "Codex").split())
-    context = thread.get("usage", {}).get("context", {}).get("used_percentage")
-    if context is None:
+    context = thread.get("usage", {}).get("context", {})
+    if context.get("used_percentage") is None:
         usage = text("—")
     else:
-        used = percentage(context)
-        usage = text(f"{used}%", usage_color(used, "status-usage"))
+        used = percentage(context["used_percentage"])
+        tokens = context.get("used_tokens")
+        label = f"{used}%" if tokens is None else f"{token_count(tokens)} ({used}%)"
+        usage = text(label, usage_color(used, "status-usage"))
     left = row([text(name, "status-model"), text("·"), text("ctx"), usage])
 
     account = state.get("account", {})

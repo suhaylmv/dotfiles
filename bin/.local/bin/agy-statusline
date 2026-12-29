@@ -21,6 +21,11 @@ jq -rn --argjson cols "$cols" '
     | (if $filled < 0 then 0 elif $filled > 8 then 8 else $filled end) as $n
     | "\($color)\(rep("▓"; $n))\u001b[90m\(rep("░"; 8 - $n))\u001b[0m";
 
+  def fmt_tokens:
+    if . >= 999500 then "\((. / 100000 | round) / 10)M"
+    elif . >= 1000 then "\(. / 1000 | round)k"
+    else "\(.)" end;
+
   def fmt_reset:
     if . == null or . <= 0 then ""
     else
@@ -63,10 +68,15 @@ jq -rn --argjson cols "$cols" '
       end
     ) as $model_seg
 
-  # context window used %
+  # context window used: tokens and %
   | (($in.context_window.used_percentage // 0) | round | clamp) as $ctx
   | (if $ctx >= 80 then $red elif $ctx >= 60 then $yellow else $blue end) as $ctx_col
-  | "\($muted)ctx\($rst) \($ctx_col)\($ctx)%\($rst)" as $ctx_seg
+  # agy counts input + output in used_percentage, so the token count does too
+  | ($in.context_window
+      | if .total_input_tokens == null then null
+        else .total_input_tokens + (.total_output_tokens // 0) end) as $tokens
+  | (if $tokens == null then "\($ctx)%" else "\($tokens | fmt_tokens) (\($ctx)%)" end) as $usage
+  | "\($muted)ctx\($rst) \($ctx_col)\($usage)\($rst)" as $ctx_seg
 
   # quota buckets: compact 3p percentages grouped together, bar buckets on the right
   | (($in.quota // {}) | to_entries | map(select(.value.remaining_fraction != null))) as $qentries

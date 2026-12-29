@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # status line for claude code (statusLine.command in ~/.claude/settings.json).
-# left: model, effort, context used. right: 5h / 7d remaining quota as bars.
+# left: model, effort, context used (tokens and %). right: 5h / 7d remaining quota as bars.
 # uses ghostty's 16-color palette, same look as agy-statusline.
 set -euo pipefail
 
@@ -15,6 +15,11 @@ jq -rn --argjson cols "$cols" '
   def bar($pct; $color):
     (($pct * 8 / 100) | round) as $n
     | "\($color)\(rep("▓"; $n))\u001b[90m\(rep("░"; 8 - $n))\u001b[0m";
+
+  def fmt_tokens:
+    if . >= 999500 then "\((. / 100000 | round) / 10)M"
+    elif . >= 1000 then "\(. / 1000 | round)k"
+    else "\(.)" end;
 
   def countdown:
     (. - now | floor) as $s
@@ -42,7 +47,9 @@ jq -rn --argjson cols "$cols" '
   # null until the first response of a session
   | (($in.context_window.used_percentage // 0) | round | clamp) as $ctx
   | (if $ctx >= 80 then $red elif $ctx >= 60 then $yellow else $blue end) as $ctx_col
-  | "\($muted)ctx\($rst) \($ctx_col)\($ctx)%\($rst)" as $ctx_seg
+  | $in.context_window.total_input_tokens as $tokens
+  | (if $tokens == null then "\($ctx)%" else "\($tokens | fmt_tokens) (\($ctx)%)" end) as $usage
+  | "\($muted)ctx\($rst) \($ctx_col)\($usage)\($rst)" as $ctx_seg
 
   | "\($model_seg) \($sep)│\($rst) \($ctx_seg)" as $left
 
