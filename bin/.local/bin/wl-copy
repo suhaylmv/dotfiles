@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Detach wl-copy from the caller's session and stdout/stderr pipes.
+# Wayland has no compositor-side clipboard buffer: wl-copy forks a daemon to
+# serve paste requests without calling setsid() or closing stdout/stderr, so
+# agent runners (and closing terminals) either kill it on exit (wiping the
+# clipboard despite exit 0) or hang waiting for stdout/stderr EOF.
+set -euo pipefail
+
+real=/run/current-system/sw/bin/wl-copy
+
+passthrough=false
+skip_next=false
+for arg in "$@"; do
+    if $skip_next; then
+        skip_next=false
+        continue
+    fi
+    case "$arg" in
+        --) break ;;
+        -t|--type|-s|--seat) skip_next=true ;;
+        --foreground|--clear|--help|--version) passthrough=true; break ;;
+        --*) ;;
+        -*)
+            rest="${arg#-}"
+            while [[ -n "$rest" ]]; do
+                ch="${rest:0:1}"
+                rest="${rest:1}"
+                case "$ch" in
+                    f|c|h|v) passthrough=true; break 2 ;;
+                    t|s) [[ -z "$rest" ]] && skip_next=true; break ;;
+                esac
+            done
+            ;;
+    esac
+done
+
+if $passthrough; then
+    exec "$real" "$@"
+fi
+
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+
+status=0
+setsid --wait "$real" "$@" >/dev/null 2>"$err" || status=$?
+if ((status != 0)) && [[ -s "$err" ]]; then
+    cat "$err" >&2
+fi
+exit "$status"
