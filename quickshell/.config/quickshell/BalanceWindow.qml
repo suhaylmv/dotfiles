@@ -25,15 +25,21 @@ PanelWindow {
 
     readonly property int pad: 16
 
+    // the grab waits for the open animation: overlapping with the launcher's,
+    // which is just ending, it would lose the keyboard to the window below
+    property bool settled: false
     HyprlandFocusGrab {
-        active: Balance.open
+        active: Balance.open && win.settled
         windows: [win]
         onCleared: Balance.close()
     }
 
     // on open (also when reopened while still closing)
     readonly property bool shown: Balance.open
-    onShownChanged: if (shown) keys.forceActiveFocus()
+    onShownChanged: {
+        settled = false
+        if (shown) keys.forceActiveFocus()
+    }
 
     Item {
         id: keys
@@ -53,6 +59,7 @@ PanelWindow {
         id: pop
         shown: Balance.open
         target: card
+        onOpened: win.settled = true
 
         Surface {
             id: card
