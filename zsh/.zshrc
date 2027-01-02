@@ -123,4 +123,24 @@ rclone() {
   return $code
 }
 
+# Clear herdr-app agent resume labels when a foreground command exits back to
+# the prompt; on reboot/crash precmd never runs so the labels survive recovery.
+if [[ -n "${HC_TERMINAL_ID:-}" ]]; then
+  _herdr_cmd_ran=0
+  _herdr_preexec() { _herdr_cmd_ran=1; }
+  _herdr_precmd() {
+    if (( _herdr_cmd_ran )); then
+      _herdr_cmd_ran=0
+      local marker="${XDG_RUNTIME_DIR:-/tmp}/herdr-resume/$HC_TERMINAL_ID"
+      if [[ -e "$marker" ]]; then
+        rm -f "$marker" 2>/dev/null
+        { hc label "$HC_TERMINAL_ID" excalibur.agent= excalibur.session= excalibur.boot= excalibur.pid= >/dev/null 2>&1 &! }
+      fi
+    fi
+  }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook preexec _herdr_preexec
+  add-zsh-hook precmd _herdr_precmd
+fi
+
 [[ ! -f ~/.secrets.zsh ]] || source ~/.secrets.zsh

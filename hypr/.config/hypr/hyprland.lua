@@ -361,7 +361,7 @@ hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"), { descripti
 -- SPECIAL WORKSPACES
 local special_apps = {
     ["special:term"]  = "ghostty",
-    ["special:herdr"] = "ghostty -e herdr",
+    ["special:herdr"] = "herdr-app",
     ["special:music"] = "g4music",
     ["special:files"] = "nautilus",
 }

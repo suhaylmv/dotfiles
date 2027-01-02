@@ -1,0 +1,10 @@
+{
+  "place": "none",
+  "palette": [
+    { "title": "Popup: Yazi", "command": "excalibur-nav.popup_yazi", "words": "files yazi popup" },
+    { "title": "Popup: Lazygit", "command": "excalibur-nav.popup_lazygit", "words": "git lazygit popup" },
+    { "title": "Jump to notified agent", "command": "excalibur-nav.open_notification_target", "words": "notification agent blocked done" },
+    { "title": "Focus last pane", "command": "excalibur-nav.last_pane", "words": "pane previous back" },
+    { "title": "Recover agent sessions", "command": "excalibur-nav.recover_sessions", "words": "resume restore reboot agent claude codex agy" }
+  ]
+}

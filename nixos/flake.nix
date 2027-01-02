@@ -16,11 +16,16 @@
 
     # no nixpkgs.follows so derivations match cache.numtide.com
     llm-agents.url = "github:numtide/llm-agents.nix";
+
+    herdr-app = {
+      url = "github:rodeyseijkens/herdr-app-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, zen-browser, spicetify-nix, llm-agents, ... }: {
+  outputs = { self, nixpkgs, zen-browser, spicetify-nix, llm-agents, herdr-app, ... }: {
     nixosConfigurations.excalibur = nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit zen-browser spicetify-nix llm-agents; };
+      specialArgs = { inherit zen-browser spicetify-nix llm-agents herdr-app; };
       modules = [
         { nixpkgs.hostPlatform = "x86_64-linux"; }
         ./configuration.nix

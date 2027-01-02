@@ -51,24 +51,27 @@ prefix = "ctrl+space"
 
 # Tabs 
 new_tab = ["prefix+c", "alt+t"]
+close_tab = ["prefix+shift+x", "alt+w"]
+rename_tab = ["prefix+shift+t", "alt+r"]
 previous_tab = ["prefix+p", "alt+h"]
 next_tab = ["prefix+n", "alt+l"]
 move_tab_previous = "alt+shift+h"
 move_tab_next = "alt+shift+l"
-switch_tab = ["prefix+1..9", "alt+1..9"]
+switch_tab = ["prefix+1..9", "ctrl+1..9"]
 
 # Workspaces, agents & navigation
 previous_workspace = "alt+k"
 next_workspace = "alt+j"
-previous_agent = "alt+shift+k"
-next_agent = "alt+shift+j"
+previous_agent = ["alt+shift+k", "alt+i"]
+next_agent = ["alt+shift+j", "alt+o"]
+focus_agent = "alt+1..9"
 open_notification_target = ["prefix+o", "alt+a"]
 goto = ["prefix+g", "alt+f"]
 toggle_sidebar = ["prefix+b", "alt+n"]
 
 # Panes 
-cycle_pane_previous = ["prefix+shift+tab", "alt+i"]
-cycle_pane_next = ["prefix+tab", "alt+o"]
+cycle_pane_previous = "prefix+shift+tab"
+cycle_pane_next = "prefix+tab"
 last_pane = "alt+c"
 zoom = ["prefix+z", "alt+z"]
 resize_pane_left = "ctrl+alt+h"

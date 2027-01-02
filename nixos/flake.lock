@@ -50,6 +50,26 @@
         "type": "github"
       }
     },
+    "herdr-app": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796753586,
+        "narHash": "sha256-HZBitFrYTvrp1jgY1JYRahQrgJYS34rJI+uDgB9GFmY=",
+        "owner": "rodeyseijkens",
+        "repo": "herdr-app-nix",
+        "rev": "c1d7dbe3640fe62dea56e2a26ba71baf5c849dfd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rodeyseijkens",
+        "repo": "herdr-app-nix",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -126,6 +146,7 @@
     },
     "root": {
       "inputs": {
+        "herdr-app": "herdr-app",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_2",
         "spicetify-nix": "spicetify-nix",

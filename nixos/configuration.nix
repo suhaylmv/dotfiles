@@ -1,4 +1,4 @@
-{ pkgs, zen-browser, llm-agents, ... }:
+{ pkgs, zen-browser, llm-agents, herdr-app, ... }:
 
 {
   # Bootloader.
@@ -284,6 +284,8 @@
     libxkbcommon
     devenv
     herdr
+    herdr-app.packages."${pkgs.stdenv.hostPlatform.system}".herdr-app
+    herdr-app.packages."${pkgs.stdenv.hostPlatform.system}".herdr-core
     just
 
     # go & backend
