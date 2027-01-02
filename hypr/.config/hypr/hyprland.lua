@@ -111,11 +111,14 @@ hl.config({
 hl.curve("pace",      { type = "bezier", points = { {0.46, 1},    {0.29, 0.99} } })
 hl.curve("overshot",  { type = "bezier", points = { {0.13, 0.99}, {0.29, 1.1}  } })
 hl.curve("md3_decel", { type = "bezier", points = { {0.05, 0.7},  {0.1,  1}    } })
+hl.curve("fade_in",   { type = "bezier", points = { {0.4,  0},    {0.2,  1}    } })
 
-hl.animation({ leaf = "windowsIn",  enabled = true, speed = 6,  bezier = "md3_decel", style = "slide" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 6,  bezier = "md3_decel", style = "slide" })
-hl.animation({ leaf = "windowsMove",enabled = true, speed = 6,  bezier = "md3_decel", style = "slide" })
-hl.animation({ leaf = "fade",       enabled = true, speed = 3,  bezier = "md3_decel" })
+hl.animation({ leaf = "windowsIn",  enabled = true, speed = 2.5, bezier = "md3_decel", style = "popin 95%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 2,   bezier = "md3_decel", style = "popin 95%" })
+hl.animation({ leaf = "windowsMove",enabled = true, speed = 6,   bezier = "md3_decel", style = "slide" })
+hl.animation({ leaf = "fade",       enabled = true, speed = 2.5, bezier = "md3_decel" })
+-- Start fadeIn gently so newly mapped TUIs paint their first frame before hitting full opacity
+hl.animation({ leaf = "fadeIn",     enabled = true, speed = 2.5, bezier = "fade_in" })
 hl.animation({ leaf = "layers",     enabled = true, speed = 2,  bezier = "md3_decel", style = "fade" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 1,  bezier = "md3_decel", style = "slide" })
 
@@ -187,6 +190,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("playerctld daemon")
     hl.exec_cmd("clipse -listen")
+    hl.exec_cmd("float-tui --daemon")     -- pre-warmed borderless Ghostty for floating TUIs
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     hl.exec_cmd("tana")
     hl.exec_cmd("obsidian")
@@ -212,22 +216,33 @@ hl.window_rule({
     match = { class = "^(obsidian)$" },
     workspace = "2 silent",
 })
--- floating TUI helpers (launched via ~/.local/bin/float-tui)
+-- floating TUI helpers (launched via ~/.local/bin/float-tui, shared Ghostty daemon)
+hl.window_rule({
+    name = "float-tui-base",
+    match = { class = "^(com\\.suhaylmv\\.float-tui)$" },
+    float = true,
+    center = true,
+})
 local float_tuis = {
-    { "wifi",       { 780,  540 } },  -- impala (bar network click)
-    { "bluetui",    { 780,  540 } },  -- bluetui (dashboard Bluetooth right-click)
-    { "wiremix",    { 860,  540 } },  -- wiremix (dashboard audio mixer)
-    { "btop",       { 1200, 760 } },  -- btop (bar CPU/memory click)
-    { "lazydocker", { 1200, 760 } },  -- lazydocker (launcher)
-    { "ncdu",       { 960,  640 } },  -- ncdu (bar memory right-click)
+    { "wifi",       "Wi-Fi",     { 780,  540 } },  -- impala (bar network click)
+    { "bluetui",    "Bluetooth", { 780,  540 } },  -- bluetui (dashboard Bluetooth right-click)
+    { "wiremix",    "Audio",     { 860,  540 } },  -- wiremix (dashboard audio mixer)
+    { "btop",       "Monitor",   { 1200, 760 } },  -- btop (bar CPU/memory click)
+    { "lazydocker", "Docker",    { 1200, 760 } },  -- lazydocker (launcher)
+    { "lazygit",    "Lazygit",   { 1600, 980 } },  -- lazygit (herdr-app Alt+G popup)
+    { "yazi",       "Yazi",      { 1600, 980 } },  -- yazi (herdr-app Alt+Y popup)
+    { "ncdu",       "Disk",      { 960,  640 } },  -- ncdu (bar memory right-click)
 }
 for _, t in ipairs(float_tuis) do
     hl.window_rule({
         name = t[1] .. "-float",
-        match = { class = "^(com\\.suhaylmv\\." .. t[1] .. ")$" },
+        match = {
+            class = "^(com\\.suhaylmv\\.float-tui)$",
+            initial_title = "^" .. t[2] .. "$",
+        },
         float = true,
         center = true,
-        size = t[2],
+        size = t[3],
     })
 end
 hl.window_rule({

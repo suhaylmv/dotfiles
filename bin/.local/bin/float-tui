@@ -1,18 +1,46 @@
 #!/usr/bin/env bash
-# Usage: float-tui NAME TITLE COMMAND [ARGS...]
-# Opens COMMAND in a borderless floating Ghostty (class com.suhaylmv.NAME).
+# Usage: float-tui --daemon | float-tui [--cwd DIR] NAME TITLE COMMAND [ARGS...]
+# Opens COMMAND in a borderless floating Ghostty backed by a shared single-instance
+# daemon (class com.suhaylmv.float-tui, matched per-TUI by initialTitle).
 # Toggles it closed if already open on the current workspace; focuses it if on another.
 set -euo pipefail
+
+daemon_class="com.suhaylmv.float-tui"
+daemon_args=(
+    --gtk-single-instance=true
+    --class="$daemon_class"
+    --initial-window=false
+    --quit-after-last-window-closed=false
+    --window-decoration=none
+    --window-theme=ghostty
+    --window-padding-x=14
+    --window-padding-y=10
+)
+
+if [[ "${1:-}" == "--daemon" ]]; then
+    exec ghostty "${daemon_args[@]}"
+fi
+
+cwd=""
+if [[ "${1:-}" == "--cwd" ]]; then
+    cwd="$2"
+    shift 2
+fi
+
 name="$1" title="$2"
 shift 2
 
-class="com.suhaylmv.$name"
-active_ws=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id // empty' || true)
-match=$(hyprctl clients -j 2>/dev/null | jq -r --arg c "$class" \
-    '[.[] | select(.class == $c) | "\(.address) \(.workspace.id)"][0] // empty' 2>/dev/null || true)
+match=$(hyprctl clients -j 2>/dev/null | jq -r --arg c "$daemon_class" --arg t "$title" '
+    [.[] | select(.class == $c and .initialTitle == $t) | "\(.address)\t\(.workspace.name)"][0] // empty
+' 2>/dev/null || true)
 
 if [[ -n "$match" ]]; then
-    read -r addr ws <<< "$match"
+    # Special workspaces overlay the active regular workspace; prefer special when open.
+    active_ws=$(hyprctl monitors -j 2>/dev/null | jq -r '
+        (.[] | select(.focused)) |
+        if .specialWorkspace.name != "" then .specialWorkspace.name else .activeWorkspace.name end
+    ' || true)
+    IFS=$'\t' read -r addr ws <<< "$match"
     if [[ "$ws" == "$active_ws" ]]; then
         hyprctl dispatch "hl.dsp.window.close({ window = \"address:$addr\" })" >/dev/null
     else
@@ -21,12 +49,25 @@ if [[ -n "$match" ]]; then
     exit 0
 fi
 
-# gtk-single-instance=false so per-window decoration/padding flags aren't dropped
+# Fast path: reuse the warm daemon so we skip GTK/EGL/fontconfig cold start.
+win_args=(
+    --class="$daemon_class"
+    --title="$title"
+    --working-directory="${cwd:-$HOME}"
+)
+if ghostty +new-window "${win_args[@]}" -e "$@" 2>/dev/null; then
+    exit 0
+fi
+
+# Daemon isn't running yet: warm it in the background for next time and open this one directly.
+setsid -f ghostty "${daemon_args[@]}" </dev/null >/dev/null 2>&1
 exec ghostty \
     --gtk-single-instance=false \
-    --class="$class" \
+    --class="$daemon_class" \
     --title="$title" \
     --window-decoration=none \
+    --window-theme=ghostty \
     --window-padding-x=14 \
     --window-padding-y=10 \
+    --working-directory="${cwd:-$HOME}" \
     -e "$@"
